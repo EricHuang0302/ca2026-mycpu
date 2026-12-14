@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "eb38ad5d1a13670d0d33593b486f38b8a355ba20",
+ "base": "186b7d2301058b2b93ccd02c0199d8adf71e7b5a",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "c2a66d72349ab86daf50677a0e767cd0c0a4dac054ed7ed2bc1b4ca1b31119eb",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 404,
+   "exercise": "4.5",
+   "quote": "  mem_free    := !mem.valid || completes || take_interrupt",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "If a store is waiting for a memory response, mem.valid is true, completes is false, and take_interrupt is false. So mem_free must be false. If it were true, the next instruction could overwrite the pending store. LatencySpec would fail because the store would not retire correctly."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+   "line": 96,
+   "exercise": "4.8",
+   "quote": "  }.otherwise {",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It selects the normal fetch logic when flush is false. It matters in the current cycle because it controls which registers update at the next clock edge. For example, pc increments by 4 when req.fire is true, instead of jumping to the redirect target."
+  }
+ ],
+ "answered_at": "2026-12-15T01:37:04+0800"
+}

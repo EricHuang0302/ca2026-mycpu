@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "d38f03724203ddef35e98bb411d1b30d0a876802",
+ "base": "56574692c461986830475ad2f1b7c6200cd4db0e",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "c469d3ca6538da9203d8aa567aaf57e04a0d1d5952cc3454ae9de7f97605dfb5",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 181,
+   "exercise": "2.1",
+   "quote": "      Kind.Ecall  -> alu.copy(ecall = true),",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "I used `alu.copy(ecall = true)` to keep the default control signals and only enable the ECALL flag. If I used `alu` directly, the CPU would not recognize ECALL and would continue executing instead of halting."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+   "line": 45,
+   "exercise": "2.2",
+   "quote": "  val product  = (a * b)(63, 0)",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "For MULHU with both inputs set to 0xffffffff, the product is 0xfffffffe00000001. If I only kept the lower 32 bits, I would lose the upper half. MulSpec's corner case test would fail because it expects 0xfffffffe for MULHU."
+  }
+ ],
+ "answered_at": "2026-12-15T00:19:54+0800"
+}

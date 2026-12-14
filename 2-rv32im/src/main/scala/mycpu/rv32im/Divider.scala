@@ -205,7 +205,19 @@ class Divider(val latency: Int = Divider.DIV_LATENCY, mutant: Option[String] = N
   // one cycle and presents `result`. In a cycle with `kill` nothing is accepted, nothing is
   // answered, and the next state is `Idle` (bootcamp 2.6 for `Decoupled` and `Valid`, 2.7 for
   // state machines; handout §T2.4).
-  ?
+  io.busy       := state =/= DivState.Idle
+  io.req.ready  := !io.busy && !io.kill
+  io.resp.valid := !io.kill && (state === DivState.Finish || (state === DivState.Setup && is_special))
+
+  when(io.kill || io.resp.valid) {
+    state := DivState.Idle
+  }.elsewhen(io.req.fire) {
+    state := DivState.Setup
+  }.elsewhen(state === DivState.Setup) {
+    state := DivState.Iterate
+  }.elsewhen(last_step) {
+    state := DivState.Finish
+  }
 }
 
 object Divider {

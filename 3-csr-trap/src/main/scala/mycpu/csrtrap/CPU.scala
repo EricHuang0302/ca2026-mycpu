@@ -152,7 +152,9 @@ class CPU(
   // started for it in the execute stage, and a division in progress for it is abandoned. The
   // divider's handshake and its `kill` are defined in `Divider` (T2), whose paragraph on
   // combinational paths says what `kill` may depend on (handout §T3.3).
-  ?
+  take_interrupt   := active && csr.io.irq.valid && !wfi_waiting
+  execute.io.valid := fetched && !take_interrupt
+  execute.io.kill  := take_interrupt
 
   // ---- CSR instructions: presented in the cycle in which they execute (they never wait)
   val cmd = csr.io.csr.cmd
@@ -192,7 +194,12 @@ class CPU(
   // of this class: whether the WFI at the pc has already waited, and the `mip` its record shows.
   // `csr.io.irq.wake` says that an enabled interrupt is pending (`InterruptRequest`; Privileged
   // spec §3.3.3, "Wait for Interrupt"; handout §T3.3).
-  ?
+  val wait_for_irq = sys.wfi && !csr.io.irq.wake
+  completes := fetched && execute.io.done && memory.io.done && !wait_for_irq
+  when(fetched) {
+    wfi_waiting := wait_for_irq
+    when(wait_for_irq && !wfi_waiting) { wfi_mip := csr.io.mip }
+  }
 
   // [CA26: Exercise 3.7] Traps and commit: what an instruction that traps leaves undone
   // Contract: `trap` and `commit` as their comments above say, and `memory.io.enable`, the data
@@ -308,7 +315,7 @@ object CPU {
     // (`ExceptionCauses`; handout §T3.2).
     val misaligned = Mux(c.store, Trap.StoreMisaligned.U, Trap.LoadMisaligned.U)
     val fault      = Mux(c.store, Trap.StoreAccess.U, Trap.LoadAccessFault.U)
-    val causes = Seq(
+    val causes     = Seq(
       c.fetch_fault       -> RaisedException(Trap.InstAccessFault.U, c.pc),
       c.illegal           -> RaisedException(Trap.Illegal.U, c.inst),
       c.ebreak            -> RaisedException(Trap.Breakpoint.U, c.pc),

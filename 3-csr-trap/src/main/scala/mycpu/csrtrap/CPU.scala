@@ -201,7 +201,9 @@ class CPU(
   // lists the effects that must not happen. Every effect below is gated by `commit` or `trap`
   // alone, and `MemoryAccess` explains why a request on the data port is an effect in itself
   // (`CsrFile` for the contract of its ports; handout §T3.2).
-  ?
+  memory.io.enable := fetched && !take_interrupt && !illegal
+  trap             := take_interrupt || (completes && exception.valid)
+  commit           := completes && !trap
 
   csr.io.trap.interrupt := take_interrupt
   csr.io.trap.exception := trap && !take_interrupt
@@ -304,7 +306,19 @@ object CPU {
     // exception priority"); T3-02 fixes the order of the two memory causes. `c` has what the
     // stages found, with the target of a jump or branch and the address of an access
     // (`ExceptionCauses`; handout §T3.2).
-    ?
+    val misaligned = Mux(c.store, Trap.StoreMisaligned.U, Trap.LoadMisaligned.U)
+    val fault      = Mux(c.store, Trap.StoreAccess.U, Trap.LoadAccessFault.U)
+    val causes = Seq(
+      c.fetch_fault       -> RaisedException(Trap.InstAccessFault.U, c.pc),
+      c.illegal           -> RaisedException(Trap.Illegal.U, c.inst),
+      c.ebreak            -> RaisedException(Trap.Breakpoint.U, c.pc),
+      c.ecall             -> RaisedException(Trap.EcallM.U, 0.U),
+      c.target_misaligned -> RaisedException(Trap.InstMisaligned.U, c.target),
+      c.misaligned        -> RaisedException(misaligned, c.addr),
+      c.fault             -> RaisedException(fault, c.addr)
+    )
+    exception.valid := causes.map(_._1).reduce(_ || _)
+    exception.bits  := PriorityMux(causes)
     exception
   }
 }

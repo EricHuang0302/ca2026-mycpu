@@ -1,0 +1,41 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "56574692c461986830475ad2f1b7c6200cd4db0e",
+ "base": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "7f60621015952edc434ad32a8b433bd28e04ed0f9df76f506853ff20c3a45eb5",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 32,
+   "exercise": null,
+   "quote": "    slli    a1, a1, 15",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "It reads a1 and writes the shifted result back into a1 to place rs1 at bits 15 to 19. Under RISC-V calling convention, a1 is caller-saved so it can be overwritten, while s0 to s11 and sp stay preserved."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+   "line": 59,
+   "exercise": "1.1",
+   "quote": "  when(io.commit) { pc := io.next_pc }",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides whether pc updates to io.next_pc or holds its current address when waiting on a device or halted. The new pc value takes effect on the rising clock edge and matters in the next cycle, where io.pc and io.pc_plus4 read it."
+  }
+ ],
+ "answered_at": "2026-12-14T15:38:47+0800"
+}

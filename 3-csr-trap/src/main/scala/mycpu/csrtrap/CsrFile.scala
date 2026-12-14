@@ -340,7 +340,10 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is the one the specification ranks highest; when none can, the cause is not looked at
   // (Privileged spec §3.1.9, "Machine Interrupt Registers", for the condition and the priority
   // order; §3.1.6.1 for the global enable; §3.3.3 for what ends a WFI; handout §T3.3).
-  ?
+  val pending = mie & mip
+  irq_cause    := Mux(pending(Mei), Mei.U, Mux(pending(Msi), Msi.U, Mti.U))
+  io.irq.wake  := pending.orR
+  io.irq.valid := io.irq.wake && mstatus_mie
   io.irq.cause := irq_cause
 
   // ---- trap return and trap entry (T3-02)
@@ -362,7 +365,9 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is high and for an exception otherwise, modulo 2^32. `io.trap.interrupt` comes late in the
   // cycle, so no arithmetic may wait for it (`HandlerPathSpec` checks it; Privileged spec §3.1.7,
   // "Machine Trap-Vector Base-Address Register"; handout §T3.2; bootcamp 2.4 for `Cat`).
-  io.trap.handler_pc := ?
+  val vector = mtvec_base + irq_cause
+  val target = Mux(io.trap.interrupt && mtvec_mode === 1.U, vector, mtvec_base)
+  io.trap.handler_pc := Cat(target, 0.U(2.W))
 
   // a core's pc is always word-aligned (IALIGN is 32), it takes only an interrupt that is
   // requested, and it raises only the exceptions of T3-02

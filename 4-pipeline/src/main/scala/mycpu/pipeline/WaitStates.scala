@@ -48,7 +48,9 @@ class WaitStates(waits: WaitSpec, accessAtAccept: Boolean, depth: Int = 4) exten
       (lfsr % (max + 1).U).pad(6)
   }
 
-  val due     = count =/= 0.U && delays(head) === 0.U
+  private def entry[T <: Data](v: Vec[T], index: UInt): T = if (v.length == 1) v(0) else v(index)
+
+  val due     = count =/= 0.U && entry(delays, head) === 0.U
   val through = count === 0.U && draw === 0.U // straight through, in this cycle
 
   io.out.req.valid := false.B
@@ -68,10 +70,10 @@ class WaitStates(waits: WaitSpec, accessAtAccept: Boolean, depth: Int = 4) exten
     io.in.req.ready  := room && io.out.req.ready
     when(!through) {
       io.in.resp.valid := due
-      io.in.resp.bits  := answers(head)
+      io.in.resp.bits  := entry(answers, head)
       answered         := due
     }
-    when(enqueue)(answers(tail) := io.out.resp.bits)
+    when(enqueue)(entry(answers, tail) := io.out.resp.bits)
   } else {
     // the device is asked when the head entry is due, or by a request that passes straight through
     val requests = Reg(Vec(depth, new riscv.MemReq))
@@ -80,17 +82,17 @@ class WaitStates(waits: WaitSpec, accessAtAccept: Boolean, depth: Int = 4) exten
     }.otherwise {
       io.in.req.ready  := room
       io.out.req.valid := due
-      io.out.req.bits  := requests(head)
+      io.out.req.bits  := entry(requests, head)
       io.in.resp.valid := due && io.out.resp.valid
       answered         := due && io.out.resp.valid
     }
-    when(enqueue)(requests(tail) := io.in.req.bits)
+    when(enqueue)(entry(requests, tail) := io.in.req.bits)
   }
 
   for (d <- delays) when(d =/= 0.U)(d := d - 1.U)
   when(enqueue) {
-    delays(tail) := Mux(draw === 0.U, 0.U, draw - 1.U)
-    tail         := next(tail)
+    entry(delays, tail) := Mux(draw === 0.U, 0.U, draw - 1.U)
+    tail                := next(tail)
   }
   when(answered)(head := next(head))
   count := count + enqueue.asUInt - answered.asUInt

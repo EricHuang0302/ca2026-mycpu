@@ -330,7 +330,20 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // `writes_to(address)` says that the instruction writes that CSR in this cycle, with `wdata`;
   // a high half is 0x80 above its low half; `event_pulses(id)` is the pulse of event `id`
   // (Privileged spec §3.1.10 and §3.1.12; handout §T3.4; bootcamp 2.4 for `Cat`).
-  ?
+  for ((value, low, n) <- counters) {
+    val pulse = n match {
+      case 0 => true.B
+      case 2 => instruction_retired
+      case _ => event_pulses(hpm_events(n - firstHpm))
+    }
+    when(writes_to(low)) {
+      value := Cat(value(63, 32), wdata)
+    }.elsewhen(writes_to(low + 0x80)) {
+      value := Cat(wdata, value(31, 0))
+    }.elsewhen(pulse && !mcountinhibit(n)) {
+      value := value + 1.U
+    }
+  }
 
   // ---- interrupts (T3-03)
   val irq_cause = Wire(UInt(4.W))

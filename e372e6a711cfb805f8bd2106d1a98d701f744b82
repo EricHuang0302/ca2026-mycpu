@@ -1,0 +1,32 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "e372e6a711cfb805f8bd2106d1a98d701f744b82",
+ "base": "eb38ad5d1a13670d0d33593b486f38b8a355ba20",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/WaitStates.scala"
+ ],
+ "change_sha256": "047e1e378d5c4016318fcd24c3964938d34d021274b83c8a9f6ba8f55fb3eff5",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/WaitStates.scala",
+   "line": 53,
+   "exercise": null,
+   "quote": "  val due     = count =/= 0.U && entry(delays, head) === 0.U",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It checks whether the queue is nonempty and the first request has finished waiting. It matters in the current cycle when the head delay reaches zero. If accessAtAccept is false, io.out.req.valid uses due to send the request to the device."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+   "line": 46,
+   "exercise": "1.7",
+   "quote": "    io.core.resp.valid := Mux1H(select, io.devices.map(_.resp.valid))",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It selects the response valid signal from the device that matches the address. It matters in the cycle when the device returns its response, even if the request was accepted earlier. MemoryAccess reads it to determine io.done."
+  }
+ ],
+ "answered_at": "2026-12-15T08:39:15+0800"
+}

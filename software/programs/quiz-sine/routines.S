@@ -37,82 +37,102 @@ quiz_fold:                      # a0 = r (0 to Q), a1 = 1 when the sine of the a
     ret
     .size quiz_fold, .-quiz_fold
 
+    # t5 points to F(0). Byte offsets are twice their signed or unsigned values.
+    .macro  product16 high
+    slli    a2, a0, 1
+    slli    a3, a1, 1
+    \high   a4, a0, 8
+    \high   a5, a1, 8
+    andi    a2, a2, 510
+    andi    a3, a3, 510
+    slli    a4, a4, 1
+    slli    a5, a5, 1
+    add     a2, a2, t5
+    add     a4, a4, t5
+    add     t0, a2, a3
+    sub     t1, a2, a3
+    add     t2, a4, a5
+    sub     t3, a4, a5
+    add     a0, a2, a5
+    sub     a1, a2, a5
+    add     a6, a4, a3
+    sub     a7, a4, a3
+    .irp    reg,t0,t1,t2,t3,a0,a1,a6,a7
+    lhu     \reg, 0(\reg)
+    .endr
+    sub     t2, t2, t3
+    sub     t0, t0, t1
+    sub     a0, a0, a1
+    sub     a6, a6, a7
+    slli    t2, t2, 16
+    add     a0, a0, a6
+    add     t0, t0, t2
+    slli    a0, a0, 8
+    add     a0, t0, a0
+    .endm
+
     .globl quiz_mulq15
     .type quiz_mulq15, @function
-quiz_mulq15:                    # a0 = (a0 * a1) >> 15, unsigned, the product below 2^32
-    # The smaller factor fits in 16 bits for any nonzero product.
-    bgeu    a0, a1, 1f
-    mv      t0, a1
-    mv      a1, a0
-    mv      a0, t0
+quiz_mulq15:
+    or      t0, a0, a1
+    la      t5, .Lquarters
+    srli    t0, t0, 16
+    bnez    t0, .Lwide
+    product16 srli
+    srli    a0, a0, 15
+    ret
+.Lwide:
+    # The contract limits the product to 32 bits, not each input to 16.
+    li      t0, 0
 1:
-    .macro  partial pos
-    slli    t0, a1, 31-\pos
-    bgez    t0, 1f
-    slli    t0, a0, \pos
-    add     t1, t1, t0
-1:
-    .endm
-    li      t1, 0
-    srli    t0, a1, 8
-    beqz    t0, .Llow
-    .irp    bit,15,14,13,12,11,10,9,8
-    partial \bit
-    .endr
-.Llow:
-    srli    t0, a1, 4
-    beqz    t0, .Llast
-    .irp    bit,7,6,5,4
-    partial \bit
-    .endr
-.Llast:
-    .irp    bit,3,2,1,0
-    partial \bit
-    .endr
-    srli    a0, t1, 15
+    andi    t1, a1, 1
+    srli    a1, a1, 1
+    beqz    t1, 2f
+    add     t0, t0, a0
+2:
+    slli    a0, a0, 1
+    bnez    a1, 1b
+    srli    a0, t0, 15
     ret
     .size quiz_mulq15, .-quiz_mulq15
 
     .globl quiz_sinq
     .type quiz_sinq, @function
-quiz_sinq:                      # a0 = P(x / Q) in Q15, x = a0 from 0 to Q
-    # With u = x << 5, u2 = x*x >> 5.
+quiz_sinq:
+    # u2 = x*x >> 5. Preserve x in t6 and u2 in t4.
+    la      t5, .Lquarters
+    mv      t6, a0
     mv      a1, a0
-    mv      a2, a0
-    li      t1, 0
-    jal     t3, .Ltimes11
-    srli    a1, t1, 5
-
-    # C = (3 * (A - 32768) - A) / 2 = 2269, B = 20922.
-    slli    t0, a1, 3
-    add     t0, t0, a1
-    slli    t2, t0, 8
-    slli    t0, a1, 5
-    sub     t2, t2, t0
-    slli    t0, a1, 1
-    add     t0, t0, a1
-    sub     t2, t2, t0
-    srli    t2, t2, 15
+    product16 srli
+    srli    a1, a0, 5
+    # A = 51421, C = A - 3*32768/2, B = A + C - 32768.
+    li      a0, 2269
+    mv      t4, a1
+    product16 srli
+    srli    t0, a0, 15
     li      a0, 20922
-    sub     a0, a0, t2
-
-    li      t1, 0
-    .irp    bit,15,14,13,12,11
-    partial \bit
-    .endr
-    jal     t3, .Ltimes11
+    mv      a1, t4
+    sub     a0, a0, t0
+    product16 srli
+    srli    t0, a0, 15
     li      a0, 51421
-    srli    t2, t1, 15
-    mv      a1, a2
-    sub     a0, a0, t2
-    li      t1, 0
-    jal     t3, .Ltimes11
-    srli    a0, t1, 10
+    mv      a1, t6
+    sub     a0, a0, t0
+    product16 srli
+    srli    a0, a0, 10
     ret
-
-.Ltimes11:
-    .irp    bit,10,9,8,7,6,5,4,3,2,1,0
-    partial \bit
-    .endr
-    jr      t3
     .size quiz_sinq, .-quiz_sinq
+
+    .section .rodata
+    .balign 4
+    # floor((x+y)^2/4) - floor((x-y)^2/4) = x*y for byte pairs.
+    .set    idx, -384
+    .rept   384
+    .half   (idx * idx) / 4
+    .set    idx, idx + 1
+    .endr
+.Lquarters:
+    .rept   511
+    .half   (idx * idx) / 4
+    .set    idx, idx + 1
+    .endr

@@ -9,59 +9,133 @@
 
     .text
 
+    # t5 points to F(0). Byte offsets are twice their signed or unsigned values.
+    .macro  product16 high
+    slli    a2, a0, 1
+    slli    a3, a1, 1
+    \high   a4, a0, 8
+    \high   a5, a1, 8
+    andi    a2, a2, 510
+    andi    a3, a3, 510
+    slli    a4, a4, 1
+    slli    a5, a5, 1
+    add     a2, a2, t5
+    add     a4, a4, t5
+    add     t0, a2, a3
+    sub     t1, a2, a3
+    add     t2, a4, a5
+    sub     t3, a4, a5
+    add     a0, a2, a5
+    sub     a1, a2, a5
+    add     a6, a4, a3
+    sub     a7, a4, a3
+    .irp    reg,t0,t1,t2,t3,a0,a1,a6,a7
+    lhu     \reg, 0(\reg)
+    .endr
+    sub     t2, t2, t3
+    sub     t0, t0, t1
+    sub     a0, a0, a1
+    sub     a6, a6, a7
+    slli    t2, t2, 16
+    add     a0, a0, a6
+    add     t0, t0, t2
+    slli    a0, a0, 8
+    add     a0, t0, a0
+    .endm
+
     .globl quiz_mulu
     .type quiz_mulu, @function
-quiz_mulu:                      # a0 = a * b modulo 2^32, a = a0, b = a1
-    # Each partial product is truncated to the register width.
-    .macro  accumulate_bit pos
-    slli    t0, a1, 31-\pos
-    bgez    t0, 1f
-    slli    t0, a0, \pos
-    add     t1, t1, t0
-1:
+quiz_mulu:
+    la      t5, .Lquarters
+    slli    a2, a0, 1
+    srli    a3, a0, 7
+    srli    a4, a0, 15
+    srli    a5, a0, 23
+    andi    a2, a2, 510
+    andi    a3, a3, 510
+    andi    a4, a4, 510
+    andi    a5, a5, 510
+    add     a2, a2, t5
+    add     a3, a3, t5
+    add     a4, a4, t5
+    add     a5, a5, t5
+    # Each byte of b contributes to one fewer diagonal modulo 2^32.
+    .macro  next_byte
+    slli    a0, a1, 1
+    srli    a1, a1, 8
+    andi    a0, a0, 510
     .endm
-    srli    t0, a1, 16
-    li      t1, 0
-    beqz    t0, .Lm16
-    srli    t0, a1, 24
-    beqz    t0, .Lm24
-    .irp    bit,31,30,29,28,27,26,25,24
-    accumulate_bit \bit
+    .macro  pair base, plus, minus
+    add     \plus, \base, a0
+    sub     \minus, \base, a0
+    .endm
+    .macro  fetch_pairs regs:vararg
+    .irp    reg,\regs
+    lhu     \reg, 0(\reg)
     .endr
-.Lm24:
-    .irp    bit,23,22,21,20,19,18,17,16
-    accumulate_bit \bit
-    .endr
-.Lm16:
-    srli    t0, a1, 8
-    beqz    t0, .Lm8
-    .irp    bit,15,14,13,12,11,10,9,8
-    accumulate_bit \bit
-    .endr
-.Lm8:
-    .irp    bit,7,6,5,4,3,2,1,0
-    accumulate_bit \bit
-    .endr
-    mv      a0, t1
+    .endm
+
+    next_byte
+    pair    a2, a6, a7
+    pair    a3, t4, t5
+    pair    a4, t6, t2
+    pair    a5, t3, a5
+    fetch_pairs a6,a7,t4,t5,t6,t2,t3,a5
+    sub     t0, a6, a7
+    sub     t1, t4, t5
+    sub     t2, t6, t2
+    sub     t3, t3, a5
+    beqz    a1, .Lsum
+
+    next_byte
+    pair    a2, a6, a7
+    pair    a3, t4, t5
+    pair    a4, t6, a4
+    fetch_pairs a6,a7,t4,t5,t6,a4
+    sub     a6, a6, a7
+    sub     t4, t4, t5
+    sub     t6, t6, a4
+    add     t1, t1, a6
+    add     t2, t2, t4
+    add     t3, t3, t6
+    beqz    a1, .Lsum
+
+    next_byte
+    pair    a2, a6, a7
+    pair    a3, t4, t5
+    fetch_pairs a6,a7,t4,t5
+    sub     a6, a6, a7
+    sub     t4, t4, t5
+    add     t2, t2, a6
+    add     t3, t3, t4
+    beqz    a1, .Lsum
+
+    slli    a0, a1, 1
+    pair    a2, a6, a7
+    fetch_pairs a6,a7
+    sub     a6, a6, a7
+    add     t3, t3, a6
+.Lsum:
+    slli    t1, t1, 8
+    slli    t2, t2, 16
+    slli    t3, t3, 24
+    add     t0, t0, t1
+    add     t2, t2, t3
+    add     a0, t0, t2
     ret
     .size quiz_mulu, .-quiz_mulu
 
     .globl quiz_qmul15
     .type quiz_qmul15, @function
-quiz_qmul15:                    # a0 = a * b in Q15, rounded, a tie away from zero
-    # Bit 15 contributes a negative weight.
-    srai    t1, a1, 31
-    and     t1, t1, a0
-    slli    t1, t1, 15
-    neg     t1, t1
-    .irp    bit,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0
-    accumulate_bit \bit
-    .endr
-    srai    t0, t1, 31
+quiz_qmul15:
+    # Adding 16383 for negative products rounds halfway cases away from zero.
+    la      t5, .Lquarters
+    product16 srai
+    srai    t0, a0, 31
     lui     t2, 4
-    add     t1, t1, t0
-    add     t1, t1, t2
-    srai    a0, t1, 15
+    add     a0, a0, t0
+    add     a0, a0, t2
+    srai    a0, a0, 15
     ret
     .size quiz_qmul15, .-quiz_qmul15
 
@@ -180,4 +254,17 @@ quiz_clz5:                      # a0 = the leading zeros of a0 (a0 != 0)
     .byte   8
     .irp    count,7,6,5,4,3,2,1,0
     .fill   1 << (7 - \count), 1, \count
+    .endr
+
+    .balign 4
+    # floor((x+y)^2/4) - floor((x-y)^2/4) = x*y for byte pairs.
+    .set    idx, -384
+    .rept   384
+    .half   (idx * idx) / 4
+    .set    idx, idx + 1
+    .endr
+.Lquarters:
+    .rept   511
+    .half   (idx * idx) / 4
+    .set    idx, idx + 1
     .endr

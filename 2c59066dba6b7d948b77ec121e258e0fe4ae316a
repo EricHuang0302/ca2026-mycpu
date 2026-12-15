@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "2c59066dba6b7d948b77ec121e258e0fe4ae316a",
+ "base": "e372e6a711cfb805f8bd2106d1a98d701f744b82",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "4ad54a381fa905c390185ca815517546284895f7e3b7327a56d1a09819a1296a",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 270,
+   "exercise": "5.8",
+   "quote": "    swap_count   := swap_count + 1.U",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "If vblank_start and swap_pending are both true and swap_count is 0, it becomes 1 at the next clock edge. Without this increment, vgatest would read 0 from VGA_SWAPS instead of 1 and exit with code 4."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 118,
+   "exercise": "5.1",
+   "quote": "  w_wait          := io.axi.w.valid && !io.axi.w.ready",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It records whether the write data is still waiting to be accepted. If WVALID is high and WREADY is low in the current cycle, w_wait becomes true at the next clock edge. io.axi.w.valid reads it to keep WVALID high until the transfer succeeds."
+  }
+ ],
+ "answered_at": "2026-12-15T10:13:56+0800"
+}

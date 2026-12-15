@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "P76144558",
+ "email": "P76144558@gs.ncku.edu.tw",
+ "head": "a94285049e2e805a748eeb1006ab258ebb42429b",
+ "base": "2c59066dba6b7d948b77ec121e258e0fe4ae316a",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "32affc5823c053726f140ba3e59df57064347ad3f541bf63a7dff3f79584862f",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 55,
+   "exercise": null,
+   "quote": "    andi    a3, a3, 510",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "After srli shifts a0 right by 7, I mask a3 with 510 to get twice the second byte as an offset into .Lquarters. Removing the andi would save one instruction per call, but a3 could point to the wrong or an unaligned table entry."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 76,
+   "exercise": null,
+   "quote": "quiz_mulq15:",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "quiz_mulq15 is the entry label of the function. It costs zero cycles because it is not an executable instruction. Removing it would cause a linker error when other code calls quiz_mulq15."
+  }
+ ],
+ "answered_at": "2026-12-15T13:31:29+0800"
+}

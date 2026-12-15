@@ -37,7 +37,7 @@ quiz_fold:                      # a0 = r (0 to Q), a1 = 1 when the sine of the a
     ret
     .size quiz_fold, .-quiz_fold
 
-    # t5 points to F(0). Byte offsets are twice their signed or unsigned values.
+    # Byte offsets are doubled. Each load adds the low part of the table address.
     .macro  product16 high
     slli    a2, a0, 1
     slli    a3, a1, 1
@@ -58,7 +58,7 @@ quiz_fold:                      # a0 = r (0 to Q), a1 = 1 when the sine of the a
     add     a6, a4, a3
     sub     a7, a4, a3
     .irp    reg,t0,t1,t2,t3,a0,a1,a6,a7
-    lhu     \reg, 0(\reg)
+    lhu     \reg, %lo(.Lquarters)(\reg)
     .endr
     sub     t2, t2, t3
     sub     t0, t0, t1
@@ -75,14 +75,37 @@ quiz_fold:                      # a0 = r (0 to Q), a1 = 1 when the sine of the a
     .type quiz_mulq15, @function
 quiz_mulq15:
     or      t0, a0, a1
-    la      t5, .Lquarters
+    lui     t5, %hi(.Lquarters)
     srli    t0, t0, 16
+    srli    a4, a0, 8
     bnez    t0, .Lwide
+    beqz    a4, .Lbyte
     product16 srli
     srli    a0, a0, 15
     ret
+.Lbyte:
+    # One byte times two bytes needs only two partial products.
+    slli    a2, a0, 1
+    slli    a3, a1, 1
+    srli    a5, a1, 8
+    add     a2, a2, t5
+    andi    a3, a3, 510
+    slli    a5, a5, 1
+    add     t0, a2, a3
+    sub     t1, a2, a3
+    add     t2, a2, a5
+    sub     t3, a2, a5
+    .irp    reg,t0,t1,t2,t3
+    lhu     \reg, %lo(.Lquarters)(\reg)
+    .endr
+    sub     t2, t2, t3
+    sub     t0, t0, t1
+    slli    t2, t2, 8
+    add     a0, t0, t2
+    srli    a0, a0, 15
+    ret
 .Lwide:
-    # The contract limits the product to 32 bits, not each input to 16.
+    # A factor may exceed 16 bits when the product fits in 32.
     li      t0, 0
 1:
     andi    t1, a1, 1
@@ -99,19 +122,24 @@ quiz_mulq15:
     .globl quiz_sinq
     .type quiz_sinq, @function
 quiz_sinq:
-    # u2 = x*x >> 5. Preserve x in t6 and u2 in t4.
-    la      t5, .Lquarters
+    # u2 = x*x >> 5. Keep the original x in t6.
+    lui     t5, %hi(.Lquarters)
     mv      t6, a0
     mv      a1, a0
     product16 srli
     srli    a1, a0, 5
     # A = 51421, C = A - 3*32768/2, B = A + C - 32768.
-    li      a0, 2269
-    mv      t4, a1
-    product16 srli
-    srli    t0, a0, 15
+    # C = 2048 + 256 - 32 - 2 - 1.
+    slli    t0, a1, 11
+    slli    t1, a1, 8
+    slli    t2, a1, 5
+    slli    t3, a1, 1
+    add     t0, t0, t1
+    add     t2, t2, a1
+    sub     t0, t0, t3
+    sub     t0, t0, t2
+    srli    t0, t0, 15
     li      a0, 20922
-    mv      a1, t4
     sub     a0, a0, t0
     product16 srli
     srli    t0, a0, 15

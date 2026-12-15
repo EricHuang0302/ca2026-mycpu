@@ -9,7 +9,7 @@
 
     .text
 
-    # t5 points to F(0). Byte offsets are twice their signed or unsigned values.
+    # Byte offsets are doubled. Each load adds the low part of the table address.
     .macro  product16 high
     slli    a2, a0, 1
     slli    a3, a1, 1
@@ -30,7 +30,7 @@
     add     a6, a4, a3
     sub     a7, a4, a3
     .irp    reg,t0,t1,t2,t3,a0,a1,a6,a7
-    lhu     \reg, 0(\reg)
+    lhu     \reg, %lo(.Lquarters)(\reg)
     .endr
     sub     t2, t2, t3
     sub     t0, t0, t1
@@ -46,7 +46,7 @@
     .globl quiz_mulu
     .type quiz_mulu, @function
 quiz_mulu:
-    la      t5, .Lquarters
+    lui     t5, %hi(.Lquarters)
     slli    a2, a0, 1
     srli    a3, a0, 7
     srli    a4, a0, 15
@@ -71,7 +71,7 @@ quiz_mulu:
     .endm
     .macro  fetch_pairs regs:vararg
     .irp    reg,\regs
-    lhu     \reg, 0(\reg)
+    lhu     \reg, %lo(.Lquarters)(\reg)
     .endr
     .endm
 
@@ -129,7 +129,7 @@ quiz_mulu:
     .type quiz_qmul15, @function
 quiz_qmul15:
     # Adding 16383 for negative products rounds halfway cases away from zero.
-    la      t5, .Lquarters
+    lui     t5, %hi(.Lquarters)
     product16 srai
     srai    t0, a0, 31
     lui     t2, 4
